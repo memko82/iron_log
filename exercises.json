@@ -41,7 +41,7 @@
   { "id": "kb_row", "name": "Wiosłowanie kettlem jednorącz", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Powtórzenia na stronę" },
   { "id": "straight_arm_pulldown", "name": "Ściąganie drążka prostymi rękami (wyciąg)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Izolacja najszerszego, wyciąg górny" },
   { "id": "face_pulls", "name": "Przyciąganie linki do twarzy (Face Pulls)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tył barku i rotatory, wyciąg górny" },
-  { "id": "pendlay_row", "name": "Wiosłowanie sztangą z ziemi (Pendlay Row)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tułów równolegle do podłogi, każde powtórzenie odkładane na ziemię" }
+  { "id": "pendlay_row", "name": "Wiosłowanie sztangą z ziemi (Pendlay Row)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tułów równolegle do podłogi, każde powtórzenie odkładane na ziemię" },
   
   { "id": "lu_raises", "name": "Wznosy hantli bokiem nad głowę (Lu Raises)", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Pełny zakres aż nad głowę, kontrola opuszczania" },
   { "id": "kb_bottoms_up", "name": "Wyciskanie kettla dnem do góry", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Stabilizacja stawu barkowego i chwytu" },

@@ -6,7 +6,9 @@
   { "id": "power_clean", "name": "Zarzut na siłę z ziemi (Power Clean)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": true, "notes": "Zarzut na siłę z ziemi" },
   { "id": "hang_power_clean", "name": "Zarzut na siłę ze zwisu (Hang Power Clean)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": true, "notes": "Zarzut na siłę ze zwisu" },
   { "id": "hpc_push_press", "name": "Kompleks: Zarzut ze zwisu + Wypychanie (Push Press)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Kompleks dynamiczny" },
-
+  { "id": "thruster_barbell", "name": "Thrusters ze sztangą (Przysiad przedni + Wyciskanie)", "category": "Dwubój", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Dynamiczny ruch łączony ze sztangą" },
+  { "id": "kb_snatch", "name": "Rwanie kettla jednorącz (KB Snatch)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ciężar jednego KB, powtórzenia na stronę" },
+    
   { "id": "bsq", "name": "Przysiad ze sztangą z tyłu (BSQ)", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Klasyczny przysiad z tyłu" },
   { "id": "bsq_pause", "name": "Przysiad ze sztangą z tyłu - pauza 2s", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": false, "notes": "2 sekundy pauzy w pełnym siadzie" },
   { "id": "fsq", "name": "Przysiad ze sztangą z przodu (FSQ)", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Przysiad przedni" },
@@ -17,6 +19,7 @@
   { "id": "dl", "name": "Martwy ciąg klasyczny (DL)", "category": "Łańcuch tylny", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Klasyczny martwy ciąg z ziemi" },
   { "id": "dl_pause", "name": "Martwy ciąg - pauza 1s pod kolanem", "category": "Łańcuch tylny", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Zatrzymanie 1s pod kolanem w fazie ciągnięcia" },
   { "id": "rdl", "name": "Martwy ciąg rumuński (RDL)", "category": "Łańcuch tylny", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tempo 3s w dół, mocne rozciągnięcie dwugłowych" },
+  { "id": "kb_swing", "name": "Wymachy kettlem (KB Swing)", "category": "Łańcuch tylny", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Dynamiczny ruch z biodra" },
 
   { "id": "bp", "name": "Wyciskanie na ławce płaskiej (BP)", "category": "Push", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Klasyczne wyciskanie sztangi" },
   { "id": "bp_pause", "name": "Wyciskanie na ławce - pauza 2s na klatce", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "2s pauzy na klatce (lub skos dodatni -15 kg)" },
@@ -26,7 +29,9 @@
   { "id": "z_press", "name": "Wyciskanie sztangi siedząc na podłodze (Z-Press)", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Siedząc z wyprostowanymi nogami, bez oparcia" },
   { "id": "kb_clean_press", "name": "Zarzut i wyciskanie kettla jednorącz", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj ciężar jednego KB, powt. na stronę" },
   { "id": "dips", "name": "Pompki na poręczach (Dips)", "category": "Push", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = samo BW)" },
-
+  { "id": "plate_bench_press", "name": "Wyciskanie talerzami na ławce płaskiej", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj ciężar jednego talerza (lub sumę obu - konsekwentnie)" },
+  { "id": "kb_push_press", "name": "Wypychanie kettla jednorącz (KB Push Press)", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Z lekkim wybiciem z nóg, powt. na stronę" },
+  
   { "id": "pullup", "name": "Podciąganie na drążku nachwytem", "category": "Pull", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = BW)" },
   { "id": "chinup", "name": "Podciąganie na drążku podchwytem", "category": "Pull", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = BW)" },
   { "id": "barbell_row", "name": "Wiosłowanie sztangą w opadzie (nachwyt)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Klasyczny opad tułowia" },
@@ -49,5 +54,8 @@
   { "id": "woodchopper", "name": "Skręty tułowia na wyciągu / z gumą (Woodchopper)", "category": "Core", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Rotacja core, powt. na stronę" },
   { "id": "suitcase_hold", "name": "Trzymanie kettla w jednej ręce stojąc (izometria)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Czas w sekundach na stronę, tułów prosto" },
   { "id": "dead_hang", "name": "Zwis swobodny na drążku (dekompresja)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Czas zwisu w sekundach" },
+  { "id": "plank", "name": "Deska (Plank)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Izometria core, czas w sekundach" },
+  { "id": "plate_flyes", "name": "Rozpiętki z talerzami na ławce", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Izolacja klatki, wpisuj ciężar jednego talerza" },
+  { "id": "band_lat_pulldown", "name": "Ściąganie gumy w opadzie (najszerszy)", "category": "Akcesoria", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Praca gumą oporową, opór/kolor zapisuj w notatce dnia" }
   { "id": "handstand", "name": "Stanie na rękach (Handstand)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Czas utrzymania pozycji w sekundach" }
 ]

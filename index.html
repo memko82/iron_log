@@ -23,7 +23,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding: 0 0 132px 0;
+      margin: 0; padding: 0 0 210px 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text);
       font-size: 16px; line-height: 1.4;
@@ -255,27 +255,48 @@
       bottom: calc(52px + env(safe-area-inset-bottom));
       left: 0; right: 0; z-index: 28;
       background: rgba(15, 23, 42, 0.98);
-      border-top: 1px solid var(--accent);
-      box-shadow: 0 -6px 20px rgba(0,0,0,0.45);
-      padding: 8px 12px;
+      border-top: 2px solid var(--accent);
+      box-shadow: 0 -8px 24px rgba(0,0,0,0.55);
+      padding: 12px 14px;
       display: none;
     }
     .rest-dock.open { display: block; }
     .rest-dock-inner {
       max-width: 720px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; flex-wrap: wrap;
+      display: flex; flex-direction: column;
+      gap: 10px;
+    }
+    .rest-top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .rest-time {
-      font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums;
-      color: var(--accent); min-width: 68px;
+      font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums;
+      color: var(--accent); letter-spacing: 0.5px; line-height: 1;
     }
     .rest-time.done { color: var(--green); }
-    .rest-presets { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-    .rest-presets button { padding: 5px 8px; font-size: 11px; }
-    .rest-controls { display: flex; gap: 5px; align-items: center; }
+    .rest-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .rest-presets button {
+      padding: 12px 6px; font-size: 14px; font-weight: 800;
+      min-height: 44px;
+    }
+    .rest-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .rest-actions-row button {
+      padding: 10px; font-size: 13px; min-height: 42px;
+    }
+    .rest-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
     .rest-controls select {
-      width: auto; padding: 5px 6px; font-size: 11px; height: 30px;
+      width: auto; padding: 6px 8px; font-size: 12px; height: 36px;
+    }
+    .rest-close-btn {
+      height: 36px; width: 36px; padding: 0; font-size: 16px;
     }
 
     /* Edit Log Modal */
@@ -530,23 +551,36 @@
 <!-- Floating Rest Timer Dock -->
 <div id="restDock" class="rest-dock">
   <div class="rest-dock-inner">
-    <div class="rest-time" id="restTimeDisplay">00:00</div>
+    <div class="rest-top-row">
+      <div class="rest-time" id="restTimeDisplay">00:00</div>
+      <div class="rest-controls">
+        <select id="restSoundMode" title="Dźwięk alarmu" onchange="previewRestSound()">
+          <option value="siren" selected>Dźwięk: Głośny alarm</option>
+          <option value="bell">Dźwięk: Gong (3x)</option>
+          <option value="beep">Dźwięk: Beep (2x)</option>
+          <option value="off">Dźwięk: Wibracja</option>
+        </select>
+        <select id="wakeLockMode" title="Utrzymanie ekranu" onchange="onWakeLockModeChange()">
+          <option value="off">Ekran: Off</option>
+          <option value="30">Ekran: 30s</option>
+          <option value="60">Ekran: 60s</option>
+          <option value="auto" selected>Ekran: Auto</option>
+        </select>
+        <button type="button" class="btn-secondary rest-close-btn" onclick="toggleRestDock()">&#10005;</button>
+      </div>
+    </div>
     <div class="rest-presets">
+      <button type="button" class="btn-secondary" onclick="startRestTimer(30)">30s</button>
       <button type="button" class="btn-secondary" onclick="startRestTimer(60)">60s</button>
       <button type="button" class="btn-secondary" onclick="startRestTimer(90)">90s</button>
       <button type="button" class="btn-secondary" onclick="startRestTimer(120)">120s</button>
-      <button type="button" class="btn-secondary" onclick="startRestTimer(180)">180s</button>
-      <button type="button" class="btn-secondary" onclick="adjustRestTimer(15)">+15s</button>
-      <button type="button" class="btn-danger" onclick="stopRestTimer()">Stop</button>
     </div>
-    <div class="rest-controls">
-      <select id="wakeLockMode" title="Utrzymanie ekranu" onchange="onWakeLockModeChange()">
-        <option value="off">Ekran: Off</option>
-        <option value="30">Ekran: 30s</option>
-        <option value="60">Ekran: 60s</option>
-        <option value="auto" selected>Ekran: Auto</option>
-      </select>
-      <button type="button" class="btn-secondary btn-sm" onclick="toggleRestDock()">&#10005;</button>
+    <div class="rest-actions-row">
+      <button type="button" class="btn-secondary" onclick="startRestTimer(180)">180s</button>
+      <div class="row" style="gap:8px;">
+        <button type="button" class="btn-secondary" onclick="adjustRestTimer(15)">+15s</button>
+        <button type="button" class="btn-danger" onclick="stopRestTimer()">Stop</button>
+      </div>
     </div>
   </div>
 </div>
@@ -692,26 +726,67 @@ function ensureAudioCtx() {
   }
 }
 
+function previewRestSound() {
+  const mode = (document.getElementById('restSoundMode') && document.getElementById('restSoundMode').value) || 'siren';
+  if (mode !== 'off') playRestBeep();
+}
+
 function playRestBeep() {
+  const mode = (document.getElementById('restSoundMode') && document.getElementById('restSoundMode').value) || 'siren';
   try {
-    ensureAudioCtx();
-    if (audioCtx) {
-      [0, 0.22].forEach(function(delay) {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = 880;
-        gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + 0.16);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(audioCtx.currentTime + delay);
-        osc.stop(audioCtx.currentTime + delay + 0.18);
-      });
+    if (mode !== 'off') {
+      ensureAudioCtx();
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        if (mode === 'siren') {
+          // Loud square-wave alarm that cuts through gym noise / music
+          [0, 0.35, 0.7].forEach(function(delay) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(980, now + delay);
+            osc.frequency.setValueAtTime(1320, now + delay + 0.14);
+            gain.gain.setValueAtTime(0.65, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.3);
+          });
+        } else if (mode === 'bell') {
+          // Loud piercing boxing-bell style sawtooth/triangle chime
+          [0, 0.45, 0.9].forEach(function(delay) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1046.5, now + delay);
+            gain.gain.setValueAtTime(0.55, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.38);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.4);
+          });
+        } else {
+          // Louder classic double beep
+          [0, 0.22].forEach(function(delay) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = 1000;
+            gain.gain.setValueAtTime(0.75, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.2);
+          });
+        }
+      }
     }
   } catch (e) {}
   try {
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]);
   } catch (e) {}
 }
 

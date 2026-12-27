@@ -49,6 +49,7 @@
       background: rgba(239, 68, 68, 0.2); border: 1px solid var(--red);
       color: #fecaca; border-radius: 10px; padding: 10px 12px;
       margin-bottom: 12px; display: none; font-size: 13px; font-family: monospace;
+      word-break: break-word;
     }
     .backup-banner {
       background: rgba(245, 158, 11, 0.16); border: 1px solid var(--amber);
@@ -65,6 +66,13 @@
     .card h2 { margin: 0 0 10px 0; font-size: 16px; }
     .card h3 { margin: 0 0 8px 0; font-size: 15px; }
     .muted { color: var(--muted); font-size: 13px; }
+    .dict-status {
+      font-size: 12px; padding: 7px 10px; border-radius: 8px; margin-bottom: 10px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .dict-status.ok { border-color: rgba(34,197,94,0.4); color: #86efac; background: rgba(34,197,94,0.08); }
+    .dict-status.err { border-color: rgba(239,68,68,0.5); color: #fecaca; background: rgba(239,68,68,0.14); }
+    .dict-status.warn { border-color: rgba(245,158,11,0.5); color: #fef08a; background: rgba(245,158,11,0.1); }
 
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input, select, textarea {
@@ -385,9 +393,10 @@
 
     <div class="card">
       <div class="row mb-8">
-        <h2 style="margin:0;">Słownik ćwiczeń</h2>
+        <h2 style="margin:0;">Słownik ćwiczeń (<span id="exerciseCount">0</span>)</h2>
         <button class="btn-secondary btn-sm" style="flex:0 0 auto;" onclick="loadExternalExercises(true)">Odśwież z GitHuba</button>
       </div>
+      <div id="dictStatus" class="dict-status">Ładowanie słownika...</div>
       <p class="muted mb-8">Słownik pochodzi wyłącznie z pliku <code>exercises.json</code> na GitHubie. Kliknij nagłówek kolumny, aby posortować.</p>
       <div class="table-scroll mt-12" id="exerciseList"></div>
     </div>
@@ -513,23 +522,69 @@ function getExercise(id) {
   return getAllExercises().find(e => e.id === id) || { id, name: id, category: 'Inne', type: 'strength', unit: 'kg', notes: '' };
 }
 
-async function loadExternalExercises(manual) {
+function setDictStatus(cls, text) {
+  const el = document.getElementById('dictStatus');
+  if (!el) return;
+  el.className = 'dict-status ' + cls;
+  el.textContent = text;
+}
+
+function loadCachedExercisesFallback() {
   try {
-    const res = await fetch('./exercises.json?t=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    if (Array.isArray(data) && data.length) {
-      externalExercises = data;
-      localStorage.setItem('iron_log_ext_exercises_cache', JSON.stringify(data));
-      if (manual) showToast('Odświeżono słownik (' + data.length + ' ćw.)');
+    const cached = localStorage.getItem('iron_log_ext_exercises_cache');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length) {
+        externalExercises = parsed;
+        return parsed.length;
+      }
     }
-  } catch (e) {
-    try {
-      const cached = localStorage.getItem('iron_log_ext_exercises_cache');
-      if (cached) externalExercises = JSON.parse(cached);
-    } catch (e2) {}
+  } catch (e) {}
+  return 0;
+}
+
+async function loadExternalExercises(manual) {
+  let rawText = null;
+  try {
+    const res = await fetch('./exercises.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) {
+      const cachedCount = loadCachedExercisesFallback();
+      const msg = 'Błąd serwera HTTP ' + res.status + ' przy pobieraniu exercises.json' + (cachedCount ? ' (użyto starego cache: ' + cachedCount + ' ćw.)' : ' (użyto listy awaryjnej).');
+      setDictStatus('err', msg);
+      if (manual) alert(msg);
+      initWorkoutSelectors();
+      renderExercisesList();
+      return;
+    }
+    rawText = await res.text();
+  } catch (netErr) {
+    const cachedCount = loadCachedExercisesFallback();
+    const msg = cachedCount
+      ? 'Brak połączenia (offline) — użyto zapamiętanego słownika (' + cachedCount + ' ćw.).'
+      : 'Brak połączenia (offline) — użyto minimalnej listy awaryjnej (' + FALLBACK_EXERCISES.length + ' ćw.).';
+    setDictStatus('warn', msg);
     if (manual) showToast('Tryb offline - użyto zapamiętanego słownika');
+    initWorkoutSelectors();
+    renderExercisesList();
+    return;
   }
+
+  try {
+    const data = JSON.parse(rawText);
+    if (!Array.isArray(data) || !data.length) throw new Error('Plik nie zawiera tablicy ćwiczeń [...]');
+    externalExercises = data;
+    localStorage.setItem('iron_log_ext_exercises_cache', JSON.stringify(data));
+    const nowTime = new Date().toTimeString().slice(0, 5);
+    setDictStatus('ok', 'Źródło: GitHub (exercises.json) | Załadowano: ' + data.length + ' ćw. (godz. ' + nowTime + ')');
+    if (manual) showToast('Odświeżono słownik (' + data.length + ' ćw.)');
+  } catch (jsonErr) {
+    const cachedCount = loadCachedExercisesFallback();
+    const msg = 'BŁĄD SKŁADNI w exercises.json na GitHubie (sprawdź przecinki lub cudzysłowy!): ' + jsonErr.message +
+      (cachedCount ? ' | Tymczasowo użyto starej kopii (' + cachedCount + ' ćw.).' : ' | Użyto listy awaryjnej.');
+    setDictStatus('err', msg);
+    if (manual) alert(msg);
+  }
+
   initWorkoutSelectors();
   renderExercisesList();
 }
@@ -586,7 +641,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 2200);
+  window._toastTimer = setTimeout(function() { t.style.display = 'none'; }, 2400);
 }
 
 function getActiveBlock() {
@@ -1014,7 +1069,6 @@ function renderStats() {
   if (yearFilter !== 'all') allLogs = allLogs.filter(l => l.date && l.date.indexOf(yearFilter) === 0);
   if (repFilter !== 'all') allLogs = allLogs.filter(l => l.reps === parseInt(repFilter, 10));
 
-  // Chart and KPIs strictly use OK sets only (exclude FAIL)
   const okLogs = allLogs.filter(l => l.status !== 'FAIL');
 
   const byDate = {};
@@ -1041,7 +1095,6 @@ function renderStats() {
   selectedChartIdx = points.length ? points.length - 1 : -1;
   drawInteractiveChart();
 
-  // Sortable History Table (shows both OK and FAIL)
   const sortedLogs = allLogs.slice().sort((a, b) => {
     let cmp = 0;
     if (histSortCol === 'date') {
@@ -1209,6 +1262,9 @@ function renderExercisesList() {
     const vb = String(b[exSortCol] || '').toLowerCase();
     return exSortAsc ? va.localeCompare(vb, 'pl') : vb.localeCompare(va, 'pl');
   });
+
+  const countEl = document.getElementById('exerciseCount');
+  if (countEl) countEl.textContent = sorted.length;
 
   function th(col, label) {
     const active = exSortCol === col;

@@ -82,6 +82,7 @@
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
     textarea { min-height: 110px; font-family: monospace; font-size: 13px; }
+    textarea.profile-box { min-height: 92px; font-family: inherit; font-size: 13px; line-height: 1.45; }
 
     .row { display: flex; gap: 8px; align-items: center; }
     .row > * { flex: 1; }
@@ -334,8 +335,32 @@
 
     <div class="card">
       <h2>1. Wygeneruj nowy blok z AI</h2>
-      <p class="muted mb-8">Kopiuje Twój aktualny słownik z exercises.json + sztywny format bloku (T1-T3 + T4 Deload).</p>
-      <button class="full" onclick="copyAiPrompt()">Kopiuj słownik + prompt dla AI</button>
+      <p class="muted mb-8">Automatycznie pakuje: zasady, Twój profil, słownik z <code>exercises.json</code>, wybrane ostatnie bloki oraz skondensowany progres (OK, FAIL i notatki z ostatnich 120 dni).</p>
+      <div class="mb-8">
+        <label>Twój stały profil i sprzęt (zapisuje się w backupie)</label>
+        <textarea id="aiProfileInput" class="profile-box" oninput="saveAiProfile()"></textarea>
+      </div>
+      <div class="grid-2 mb-8">
+        <div>
+          <label>Ile ostatnich bloków dołączyć</label>
+          <select id="aiBlockCount">
+            <option value="2">Ostatnie 2 bloki</option>
+            <option value="3">Ostatnie 3 bloki</option>
+            <option value="4" selected>Ostatnie 4 bloki</option>
+            <option value="99">Wszystkie zapisane</option>
+          </select>
+        </div>
+        <div>
+          <label>Zakres wyników i notatek</label>
+          <select id="aiLogDays">
+            <option value="90">Ostatnie 90 dni</option>
+            <option value="120" selected>Ostatnie 120 dni</option>
+            <option value="180">Ostatnie 180 dni</option>
+            <option value="365">Ostatni rok</option>
+          </select>
+        </div>
+      </div>
+      <button class="full" onclick="copyAiPrompt()">Kopiuj pełny prompt dla AI</button>
     </div>
 
     <div class="card">
@@ -454,6 +479,11 @@ window.onerror = function(msg, src, line) {
 const STORAGE_KEY_V2 = 'iron_log_pwa_v2';
 const STORAGE_KEY_V1 = 'iron_log_pwa_v1';
 
+const DEFAULT_AI_PROFILE =
+  '- System: 3 dni/tydzień (Poniedziałek, Środa, Piątek), sesja ok. 60-75 min.\n' +
+  '- Sprzęt: sztanga olimpijska + talerze (skok min. 2.5 kg), stojaki/klatka, ławka, drążek, poręcze, wyciąg górny, kettlebell 12 kg i 24 kg, kółko AbWheel, gumy oporowe.\n' +
+  '- Cel główny: równoległy rozwój dwuboju (Snatch/Clean) i siły ogólnej (BSQ/FSQ, BP, DL, OHP).';
+
 const TRASH_SVG = '<svg class="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
 const FALLBACK_EXERCISES = [
@@ -520,6 +550,7 @@ function loadDB() {
     if (rawV2) {
       const p = JSON.parse(rawV2);
       if (!p.meta) p.meta = { lastBackup: null };
+      if (typeof p.meta.aiProfile !== 'string') p.meta.aiProfile = DEFAULT_AI_PROFILE;
       if (!Array.isArray(p.notes)) p.notes = [];
       if (!Array.isArray(p.dayNotes)) p.dayNotes = [];
       if (!Array.isArray(p.blocks) || !p.blocks.length) p.blocks = [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))];
@@ -529,7 +560,7 @@ function loadDB() {
     const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
     const v1Logs = rawV1 ? (JSON.parse(rawV1).logs || []) : [];
     const fresh = {
-      meta: { lastBackup: null },
+      meta: { lastBackup: null, aiProfile: DEFAULT_AI_PROFILE },
       blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))],
       logs: v1Logs,
       notes: [],
@@ -538,7 +569,13 @@ function loadDB() {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(fresh));
     return fresh;
   } catch (e) {
-    return { meta: { lastBackup: null }, blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))], logs: [], notes: [], dayNotes: [] };
+    return {
+      meta: { lastBackup: null, aiProfile: DEFAULT_AI_PROFILE },
+      blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))],
+      logs: [],
+      notes: [],
+      dayNotes: []
+    };
   }
 }
 
@@ -669,6 +706,12 @@ function checkBackupBanner() {
 
 function todayStr() {
   const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function daysAgoStr(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
@@ -914,6 +957,7 @@ function renderWorkout() {
   renderWorkoutDayNoteUI(date);
 
   const block = getActiveBlock();
+  const activeBlockId = block ? block.id : '';
   const weekIdx = parseInt(document.getElementById('selWeek').value, 10) || 0;
   const currentWeekNum = weekIdx + 1;
   const dId = document.getElementById('selDay').value;
@@ -930,7 +974,17 @@ function renderWorkout() {
     const ex = getExercise(item.exerciseId);
     const unit = ex.unit || 'kg';
     const targetText = (item.weeks && item.weeks[weekIdx]) ? item.weeks[weekIdx] : (item.targetSets ? item.targetSets + 'x' + item.targetReps : '-');
-    const todayLogs = db.logs.filter(l => l.date === date && l.exerciseId === item.exerciseId);
+
+    // Filter strictly by date + exercise + active block + selected week (while keeping CSV archive visible on old dates)
+    const todayLogs = db.logs.filter(l => {
+      if (l.date !== date || l.exerciseId !== item.exerciseId) return false;
+      const isArchive = l.blockId === 'archive' || !l.week;
+      if (isArchive) return true;
+      const sameBlock = !activeBlockId || !l.blockId || l.blockId === activeBlockId;
+      const sameWeek = Number(l.week) === currentWeekNum;
+      return sameBlock && sameWeek;
+    });
+
     const prev = getLastSessionSummary(item.exerciseId, date, currentWeekNum);
     const lastToday = todayLogs[todayLogs.length - 1];
     const dayNote = getDayNote(date, item.exerciseId);
@@ -1010,7 +1064,15 @@ function deleteLog(logId) {
   renderWorkout();
 }
 
-// --- TAB 2: PLANS ---
+// --- TAB 2: PLANS & SMART AI PROMPT ---
+function saveAiProfile() {
+  const el = document.getElementById('aiProfileInput');
+  if (!el) return;
+  if (!db.meta) db.meta = { lastBackup: null };
+  db.meta.aiProfile = el.value;
+  saveDB();
+}
+
 function getBlockTimestamp(b, fallbackIdx) {
   if (b.createdAt) return Number(b.createdAt);
   const m = String(b.id || '').match(/^blk_(\d{10,})/);
@@ -1059,6 +1121,11 @@ function renameBlock(id) {
 }
 
 function renderPlans() {
+  const profEl = document.getElementById('aiProfileInput');
+  if (profEl) {
+    profEl.value = (db.meta && typeof db.meta.aiProfile === 'string') ? db.meta.aiProfile : DEFAULT_AI_PROFILE;
+  }
+
   const el = document.getElementById('blocksList');
   if (!db.blocks.length) { el.innerHTML = '<div class="muted">Brak bloków</div>'; return; }
 
@@ -1112,18 +1179,144 @@ function deleteBlock(id) {
   renderPlans();
 }
 
+function buildSmartAiPrompt() {
+  const blockCount = parseInt((document.getElementById('aiBlockCount') && document.getElementById('aiBlockCount').value) || '4', 10);
+  const logDays = parseInt((document.getElementById('aiLogDays') && document.getElementById('aiLogDays').value) || '120', 10);
+  const profileText = ((db.meta && db.meta.aiProfile) || DEFAULT_AI_PROFILE).trim();
+  const cutoffDate = daysAgoStr(logDays);
+
+  // Section 3: Exercise dictionary
+  const dictText = getAllExercises()
+    .map(e => '- ' + e.id + ' | ' + e.name + ' | ' + (e.category || 'Inne') + ' [unit: ' + (e.unit || 'kg') + ']')
+    .join('\n');
+
+  // Section 4: Recent N blocks (condensed)
+  const blocksToInclude = db.blocks.slice(0, blockCount);
+  const blocksText = blocksToInclude.length
+    ? blocksToInclude.map(b => {
+        const daysStr = (b.days || []).map(d => {
+          const itemsStr = (d.items || []).map(it => {
+            const wStr = Array.isArray(it.weeks) ? it.weeks.join(' -> ') : '-';
+            return '    * ' + it.exerciseId + (it.note ? ' (' + it.note + ')' : '') + ': ' + wStr;
+          }).join('\n');
+          return '  ' + d.name + ':\n' + itemsStr;
+        }).join('\n');
+        return '### ' + b.name + '\n' + daysStr;
+      }).join('\n\n')
+    : '(Brak zapisanych bloków)';
+
+  // Section 5: Condensed progress, records, FAILs & notes within cutoffDate
+  const recentLogs = db.logs.filter(l => l.date >= cutoffDate);
+  const okLogs = recentLogs.filter(l => l.status !== 'FAIL');
+  const failLogs = recentLogs.filter(l => l.status === 'FAIL').sort((a, b) => a.date.localeCompare(b.date));
+
+  const byEx = {};
+  okLogs.forEach(l => {
+    const ex = getExercise(l.exerciseId);
+    const unit = ex.unit || 'kg';
+    const score = unit === 'sec' ? l.reps : (ex.type === 'olympic' ? l.weight : calcE1RM(l.weight, l.reps));
+    if (!byEx[l.exerciseId]) {
+      byEx[l.exerciseId] = { best: l, bestScore: score, latest: l, count: 1 };
+    } else {
+      byEx[l.exerciseId].count += 1;
+      if (score > byEx[l.exerciseId].bestScore || (score === byEx[l.exerciseId].bestScore && l.date >= byEx[l.exerciseId].best.date)) {
+        byEx[l.exerciseId].best = l;
+        byEx[l.exerciseId].bestScore = score;
+      }
+      if (l.date >= byEx[l.exerciseId].latest.date) {
+        byEx[l.exerciseId].latest = l;
+      }
+    }
+  });
+
+  const progressLines = Object.keys(byEx).sort().map(exId => {
+    const ex = getExercise(exId);
+    const unit = ex.unit || 'kg';
+    const info = byEx[exId];
+    const bestLbl = formatSetLabel(info.best, unit);
+    const e1Str = (ex.type === 'olympic' || unit === 'sec' || unit === 'reps') ? '' : (' (e1RM: ' + calcE1RM(info.best.weight, info.best.reps) + ' kg)');
+    let line = '- ' + exId + ': Najlepsze OK = ' + bestLbl + e1Str + ' [' + info.best.date + ']';
+    if (info.latest.date !== info.best.date) {
+      line += ' | Ostatnie OK = ' + formatSetLabel(info.latest, unit) + ' [' + info.latest.date + ']';
+    }
+    return line;
+  });
+
+  const failLines = failLogs.map(l => {
+    const ex = getExercise(l.exerciseId);
+    return '- ' + l.date + ' | ' + l.exerciseId + ': ' + formatSetLabel(l, ex.unit || 'kg') + ' [FAIL]';
+  });
+
+  const recentDayNotes = (db.dayNotes || [])
+    .filter(n => n.date >= cutoffDate)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(n => '- ' + n.date + ' [DZIEŃ]: ' + n.text);
+
+  const recentExNotes = (db.notes || [])
+    .filter(n => n.date >= cutoffDate)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(n => '- ' + n.date + ' [' + n.exerciseId + ']: ' + n.text);
+
+  const notesAll = recentDayNotes.concat(recentExNotes);
+
+  const statsSection =
+    'Najlepsze i ostatnie udane wyniki (OK) z ostatnich ' + logDays + ' dni:\n' +
+    (progressLines.length ? progressLines.join('\n') : '(Brak zapisanych serii OK w tym okresie)') +
+    '\n\nPróby spalone (FAIL) — wskazują realny sufit/przeciążenie:\n' +
+    (failLines.length ? failLines.join('\n') : '(Brak prób FAIL w tym okresie)') +
+    '\n\nNotatki dnia (choroby, przerwy) i uwagi z ćwiczeń:\n' +
+    (notesAll.length ? notesAll.join('\n') : '(Brak notatek w tym okresie)');
+
+  return (
+    'Jesteś moim trenerem programowania siłowo-dwubojowego. Zaprojektuj dla mnie kolejny 4-tygodniowy blok treningowy (Tydzień 1-3 progresja, Tydzień 4 Deload).\n\n' +
+    '=== 1. ZASADY KRYTYCZNE (NIE ŁAM ICH) ===\n' +
+    '1. Zwróć WYŁĄCZNIE poprawny obiekt JSON (zero tekstu przed i po, bez komentarzy w JSON).\n' +
+    '2. NIE WYMYŚLAJ nowych exerciseId. Wolno Ci używać WYŁĄCZNIE ID z listy w sekcji 3. Jeśli brakuje idealnego wariantu, wybierz najbliższe istniejące ID i dopisz szczegół w polu "note".\n' +
+    '3. Format celu w tablicy "weeks" musi być parsowalny przez moją aplikację:\n' +
+    '   - ciężar podawaj po znaku "@" (np. "3x5 @ 125 kg", "4x2 @ 72.5 kg")\n' +
+    '   - przy ćwiczeniach z masą ciała używaj "BW" lub "BW+X kg" (np. "3x6 @ BW+7.5 kg")\n' +
+    '   - przy izometrii podawaj sekundy ze znaczkiem "s" (np. "3x30s")\n' +
+    '4. Dobierz obciążenia i rotację wariantów realistycznie na podstawie moich ostatnich bloków (sekcja 4) oraz realnych wyników, prób FAIL i przerw chorobowych (sekcja 5).\n\n' +
+    '=== 2. MÓJ PROFIL I SPRZĘT ===\n' +
+    profileText + '\n\n' +
+    '=== 3. DOSTĘPNA LISTA ĆWICZEŃ (exercises.json — ' + getAllExercises().length + ' pozycji) ===\n' +
+    dictText + '\n\n' +
+    '=== 4. OSTATNIE BLOKI (co już było robione) ===\n' +
+    blocksText + '\n\n' +
+    '=== 5. REALNY PROGRES, FAIL-e I NOTATKI (od ' + cutoffDate + ') ===\n' +
+    statsSection + '\n\n' +
+    '=== 6. WYMAGANY FORMAT JSON ===\n' +
+    '{\n' +
+    '  "name": "BLOK X (DD.MM.YYYY - DD.MM.YYYY)",\n' +
+    '  "weeks": ["Tydzień 1", "Tydzień 2", "Tydzień 3 (Peak)", "Tydzień 4 (Deload)"],\n' +
+    '  "days": [\n' +
+    '    {\n' +
+    '      "id": "d1",\n' +
+    '      "name": "Poniedziałek: ...",\n' +
+    '      "items": [\n' +
+    '        {\n' +
+    '          "exerciseId": "snatch",\n' +
+    '          "note": "Wskazówka techniczna",\n' +
+    '          "weeks": ["4x2 @ 65 kg", "4x2 @ 67.5 kg", "4x2 @ 72.5 kg", "3x2 @ 50 kg"]\n' +
+    '        }\n' +
+    '      ]\n' +
+    '    }\n' +
+    '  ]\n' +
+    '}\n\n' +
+    '=== MOJE WYTYCZNE NA TEN KONKRETNY BLOK ===\n' +
+    '- Daty bloku: [WPISZ DATY]\n' +
+    '- Priorytet / na czym się skupić: [WPISZ]\n' +
+    '- Czego unikać / kontuzje: [WPISZ]'
+  );
+}
+
 function copyAiPrompt() {
-  const dict = getAllExercises().map(e => '- ' + e.id + ' | ' + e.name + ' [unit: ' + (e.unit || 'kg') + ']').join('\n');
-  const prompt = 'Zaprojektuj dla mnie 4-tygodniowy blok treningowy (Tydzień 1-3 progresja, Tydzień 4 Deload) i zwróć WYŁĄCZNIE poprawny kod JSON (bez żadnego tekstu przed i po).\n\n' +
-    'WAŻNE: NIE wymyślaj nowych ID. Używaj wyłącznie poniższych stałych exerciseId z mojego pliku exercises.json:\n' +
-    dict + '\n\n' +
-    'Wymagany format JSON:\n' +
-    '{\n  "name": "BLOK X (DD.MM.YYYY - DD.MM.YYYY)",\n  "weeks": ["Tydzień 1", "Tydzień 2", "Tydzień 3 (Peak)", "Tydzień 4 (Deload)"],\n  "days": [\n    {\n      "id": "d1",\n      "name": "Poniedziałek: Rwanie + Przysiad",\n      "items": [\n        {\n          "exerciseId": "snatch",\n          "note": "Opcjonalna wskazówka techniczna",\n          "weeks": ["4x2 @ 65 kg", "4x2 @ 67.5 kg", "4x2 @ 72.5 kg", "3x2 @ 50 kg"]\n        }\n      ]\n    }\n  ]\n}\n\n' +
-    'MOJE WYTYCZNE NA NOWY BLOK:\n[WPISZ TUTAJ]';
+  const prompt = buildSmartAiPrompt();
+  const kb = (prompt.length / 1024).toFixed(1);
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(prompt).then(function() {
-      showToast('Skopiowano prompt! Wklej go do AI.');
+      showToast('Skopiowano pełny prompt (' + kb + ' KB)! Wklej do AI.');
     }).catch(function() {
       document.getElementById('aiJsonInput').value = prompt;
       showToast('Prompt wklejony poniżej - skopiuj ręcznie.');
@@ -1292,9 +1485,7 @@ function renderStats() {
       }).join('') + '</table>'
     : '<div class="muted">Brak zapisów dla wybranych filtrów.</div>';
 
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 7);
-  const weekStr = weekAgo.toISOString().slice(0, 10);
+  const weekStr = daysAgoStr(7);
   const catMap = {};
   db.logs.filter(l => l.date >= weekStr && l.status !== 'FAIL').forEach(l => {
     const c = getExercise(l.exerciseId).category || 'Inne';
@@ -1514,6 +1705,7 @@ function restoreBackupJson(ev) {
       if (!confirm('Przywrócić backup (' + parsed.logs.length + ' serii)? Obecne dane zostaną nadpisane.')) return;
       db = parsed;
       if (!db.meta) db.meta = { lastBackup: todayStr() };
+      if (typeof db.meta.aiProfile !== 'string') db.meta.aiProfile = DEFAULT_AI_PROFILE;
       if (!Array.isArray(db.notes)) db.notes = [];
       if (!Array.isArray(db.dayNotes)) db.dayNotes = [];
       saveDB();
@@ -1555,7 +1747,6 @@ function exportCsv() {
     ].join(',');
   });
 
-  // Also include standalone day notes (e.g. sick/rest days with 0 logged sets)
   (db.dayNotes || []).forEach(dn => {
     if (!loggedDates.has(dn.date)) {
       rows.push([

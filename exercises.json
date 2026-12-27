@@ -10,6 +10,9 @@
   { "id": "kb_snatch", "name": "Rwanie kettla jednorącz (KB Snatch)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ciężar jednego KB, powtórzenia na stronę" },
   { "id": "snatch_pull", "name": "Ciąg rwaniowy (Snatch Pull / High Pull)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ze zwisu lub z ziemi, dynamiczne wyjście" },
   { "id": "clean_pull", "name": "Ciąg zarzutowy (Clean Pull / High Pull)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Wysoki ciąg zarzutowy ze sztangą" },   
+  { "id": "ohsq", "name": "Przysiad nad głową (OHSQ)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "" },
+  { "id": "jerk", "name": "Wyrzut (Jerk)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ze stojaków" },
+  { "id": "snatch_complex", "name": "Kompleks rwaniowy", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "SNATCH + HANG / DROP / POWER" },
   
   { "id": "bsq", "name": "Przysiad ze sztangą z tyłu (BSQ)", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Klasyczny przysiad z tyłu" },
   { "id": "bsq_pause", "name": "Przysiad ze sztangą z tyłu - pauza 2s", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": false, "notes": "2 sekundy pauzy w pełnym siadzie" },
@@ -33,6 +36,10 @@
   { "id": "dips", "name": "Pompki na poręczach (Dips)", "category": "Push", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = samo BW)" },
   { "id": "plate_bench_press", "name": "Wyciskanie talerzami na ławce płaskiej", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj ciężar jednego talerza (lub sumę obu - konsekwentnie)" },
   { "id": "kb_push_press", "name": "Wypychanie kettla jednorącz (KB Push Press)", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Z lekkim wybiciem z nóg, powt. na stronę" },
+  { "id": "push_press", "name": "Push Press", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "" },
+  { "id": "bp_incline", "name": "Wyciskanie na ławce skośnej", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "" },
+  { "id": "landmine_press", "name": "Wyciskanie Landmine", "category": "Push", "type": "strength", "unit": "kg", "benchmark": false, "notes": "" },
+
   
   { "id": "pullup", "name": "Podciąganie na drążku nachwytem", "category": "Pull", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = BW)" },
   { "id": "chinup", "name": "Podciąganie na drążku podchwytem", "category": "Pull", "type": "strength", "unit": "bw", "benchmark": false, "notes": "Wpisuj ciężar doczepiony (0 = BW)" },

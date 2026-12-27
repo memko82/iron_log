@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Dziennik Treningowy</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <style>
     :root {
       --bg: #0f172a;
@@ -850,6 +852,11 @@ function exportCsv() {
 document.getElementById('headerDate').textContent = todayStr();
 document.getElementById('workoutDate').value = todayStr();
 initWorkoutSelectors();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
 </script>
 </body>
 </html>

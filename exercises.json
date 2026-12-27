@@ -8,7 +8,9 @@
   { "id": "hpc_push_press", "name": "Kompleks: Zarzut ze zwisu + Wypychanie (Push Press)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Kompleks dynamiczny" },
   { "id": "thruster_barbell", "name": "Thrusters ze sztangą (Przysiad przedni + Wyciskanie)", "category": "Dwubój", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Dynamiczny ruch łączony ze sztangą" },
   { "id": "kb_snatch", "name": "Rwanie kettla jednorącz (KB Snatch)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ciężar jednego KB, powtórzenia na stronę" },
-    
+  { "id": "snatch_pull", "name": "Ciąg rwaniowy (Snatch Pull / High Pull)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Ze zwisu lub z ziemi, dynamiczne wyjście" },
+  { "id": "clean_pull", "name": "Ciąg zarzutowy (Clean Pull / High Pull)", "category": "Dwubój", "type": "olympic", "unit": "kg", "benchmark": false, "notes": "Wysoki ciąg zarzutowy ze sztangą" },   
+  
   { "id": "bsq", "name": "Przysiad ze sztangą z tyłu (BSQ)", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Klasyczny przysiad z tyłu" },
   { "id": "bsq_pause", "name": "Przysiad ze sztangą z tyłu - pauza 2s", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": false, "notes": "2 sekundy pauzy w pełnym siadzie" },
   { "id": "fsq", "name": "Przysiad ze sztangą z przodu (FSQ)", "category": "Nogi (Przysiad)", "type": "strength", "unit": "kg", "benchmark": true, "notes": "Przysiad przedni" },
@@ -39,7 +41,8 @@
   { "id": "kb_row", "name": "Wiosłowanie kettlem jednorącz", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Powtórzenia na stronę" },
   { "id": "straight_arm_pulldown", "name": "Ściąganie drążka prostymi rękami (wyciąg)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Izolacja najszerszego, wyciąg górny" },
   { "id": "face_pulls", "name": "Przyciąganie linki do twarzy (Face Pulls)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tył barku i rotatory, wyciąg górny" },
-
+  { "id": "pendlay_row", "name": "Wiosłowanie sztangą z ziemi (Pendlay Row)", "category": "Pull", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Tułów równolegle do podłogi, każde powtórzenie odkładane na ziemię" }
+  
   { "id": "lu_raises", "name": "Wznosy hantli bokiem nad głowę (Lu Raises)", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Pełny zakres aż nad głowę, kontrola opuszczania" },
   { "id": "kb_bottoms_up", "name": "Wyciskanie kettla dnem do góry", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Stabilizacja stawu barkowego i chwytu" },
   { "id": "arms_superset", "name": "Superseria: Biceps + Triceps", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj główny ciężar, szczegóły w notatce dnia (+)" },

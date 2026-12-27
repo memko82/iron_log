@@ -96,9 +96,11 @@
     }
     button:active { transform: scale(0.98); }
     button.btn-green { background: var(--green); color: #052e16; }
+    button.btn-amber { background: var(--amber); color: #0f172a; }
     button.btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     button.btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
     button.btn-sm { padding: 6px 10px; font-size: 12px; }
+    button.btn-icon { padding: 6px 8px; font-size: 11px; }
     button.full { width: 100%; }
 
     .icon-trash { width: 14px; height: 14px; display: inline-block; vertical-align: middle; }
@@ -128,6 +130,10 @@
       background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.35);
       border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; color: #dcfce7;
     }
+    .workout-day-note-box {
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; color: #fef3c7;
+    }
     .note-editor { margin-bottom: 10px; display: none; }
     .note-editor.open { display: block; }
 
@@ -153,7 +159,7 @@
     .status-tag.ok { background: rgba(34, 197, 94, 0.25); color: #86efac; }
     .status-tag.fail { background: rgba(239, 68, 68, 0.3); color: #fca5a5; }
 
-    .set-pill button.del-btn {
+    .set-pill button.del-btn, .del-inline-btn {
       background: transparent; color: var(--red); padding: 2px; border-radius: 4px;
       display: inline-flex; align-items: center; justify-content: center;
     }
@@ -223,6 +229,7 @@
       display: none;
     }
     .plan-preview.open { display: block; }
+    .plan-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
@@ -283,8 +290,18 @@
         </div>
       </div>
       <div>
-        <label>Data treningu</label>
-        <input type="date" id="workoutDate" onchange="renderWorkout()">
+        <label>Data treningu i notatka dnia</label>
+        <div class="row">
+          <input type="date" id="workoutDate" onchange="renderWorkout()">
+          <button type="button" id="btnWorkoutDayNote" class="btn-green btn-sm" style="flex:0 0 auto; height:42px; padding:0 12px;" onclick="toggleWorkoutDayNoteEditor()">Note dnia</button>
+        </div>
+      </div>
+      <div id="workoutDayNoteDisplay"></div>
+      <div class="note-editor mt-8" id="workoutDayNoteEditor" style="margin-bottom:0;">
+        <div class="row">
+          <input type="text" id="workoutDayNoteInput" placeholder="Notatka dla całego dnia (np. choroba, brak snu, powód przerwy)">
+          <button type="button" class="btn-green btn-sm" style="flex:0 0 auto; height:42px;" onclick="saveWorkoutDayNote()">OK</button>
+        </div>
       </div>
     </div>
 
@@ -302,8 +319,16 @@
   <!-- TAB 2: PLANY / AI -->
   <section id="tab-plans" class="tab-view">
     <div class="card">
-      <h2>Zapisane bloki</h2>
-      <p class="muted mb-8">Kliknij "Podgląd", aby zobaczyć pełną rozpiskę tygodni, albo "Aktywuj", aby trenować z danego bloku.</p>
+      <div class="row mb-8">
+        <h2 style="margin:0;">Zapisane bloki</h2>
+        <select id="planSortMode" onchange="sortBlocksList()" style="flex:0 0 auto; width:auto; padding:6px 8px; font-size:12px;">
+          <option value="custom">Kolejność własna</option>
+          <option value="newest">Ostatnio dodane</option>
+          <option value="name_desc">Nazwa Z-A</option>
+          <option value="name_asc">Nazwa A-Z</option>
+        </select>
+      </div>
+      <p class="muted mb-8">Możesz zmieniać nazwy bloków (Edytuj), przesuwać kolejność (&#9650;/&#9660;), podejrzeć rozpiskę lub aktywować wybrany blok.</p>
       <div id="blocksList"></div>
     </div>
 
@@ -367,6 +392,11 @@
     <div class="card">
       <h2>Objętość (ostatnie 7 dni wg partii, tylko OK)</h2>
       <div id="categoryStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dziennik notatek dnia (choroby, przerwy, uwagi)</h2>
+      <div class="table-scroll" id="dayNotesHistory"></div>
     </div>
   </section>
 
@@ -436,7 +466,8 @@ const FALLBACK_EXERCISES = [
 
 const DEFAULT_BLOCK_5 = {
   id: 'blk_5_winter',
-  name: 'BLOK 5 (Wersja Zimowa)',
+  name: 'BLOK 5 (28.12.2026 - 24.01.2027)',
+  createdAt: 1766880000000,
   active: true,
   weeks: ['Tydzień 1', 'Tydzień 2', 'Tydzień 3 (Peak)', 'Tydzień 4 (Deload)'],
   days: [
@@ -490,6 +521,7 @@ function loadDB() {
       const p = JSON.parse(rawV2);
       if (!p.meta) p.meta = { lastBackup: null };
       if (!Array.isArray(p.notes)) p.notes = [];
+      if (!Array.isArray(p.dayNotes)) p.dayNotes = [];
       if (!Array.isArray(p.blocks) || !p.blocks.length) p.blocks = [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))];
       if (!Array.isArray(p.logs)) p.logs = [];
       return p;
@@ -500,12 +532,13 @@ function loadDB() {
       meta: { lastBackup: null },
       blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))],
       logs: v1Logs,
-      notes: []
+      notes: [],
+      dayNotes: []
     };
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(fresh));
     return fresh;
   } catch (e) {
-    return { meta: { lastBackup: null }, blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))], logs: [], notes: [] };
+    return { meta: { lastBackup: null }, blocks: [JSON.parse(JSON.stringify(DEFAULT_BLOCK_5))], logs: [], notes: [], dayNotes: [] };
   }
 }
 
@@ -520,6 +553,17 @@ function getAllExercises() {
 
 function getExercise(id) {
   return getAllExercises().find(e => e.id === id) || { id, name: id, category: 'Inne', type: 'strength', unit: 'kg', notes: '' };
+}
+
+function plWeeks(n) {
+  if (n === 1) return '1 tydzień';
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return n + ' tygodnie';
+  return n + ' tygodni';
+}
+
+function plDays(n) {
+  return n === 1 ? '1 dzień' : (n + ' dni');
 }
 
 function setDictStatus(cls, text) {
@@ -607,7 +651,7 @@ async function initPersistence() {
 
 function checkBackupBanner() {
   const banner = document.getElementById('backupBanner');
-  if (!db.logs.length) { banner.style.display = 'none'; return; }
+  if (!db.logs.length && !db.dayNotes.length) { banner.style.display = 'none'; return; }
   const last = db.meta && db.meta.lastBackup;
   if (!last) {
     document.getElementById('backupBannerText').textContent = 'Nie robiłeś jeszcze backupu (' + db.logs.length + ' zapisanych serii).';
@@ -691,6 +735,69 @@ function addExtraExercise() {
   if (!exId) return;
   extraTodayExercises.push({ exerciseId: exId, note: 'Dodane poza planem', weeks: ['-', '-', '-', '-'] });
   renderWorkout();
+}
+
+function getWorkoutDayNote(date) {
+  return (db.dayNotes || []).find(n => n.date === date);
+}
+
+function renderWorkoutDayNoteUI(date) {
+  const dn = getWorkoutDayNote(date);
+  const btn = document.getElementById('btnWorkoutDayNote');
+  const disp = document.getElementById('workoutDayNoteDisplay');
+  const inp = document.getElementById('workoutDayNoteInput');
+
+  if (btn) {
+    btn.className = (dn ? 'btn-amber' : 'btn-green') + ' btn-sm';
+    btn.textContent = dn ? 'Note dnia *' : 'Note dnia';
+  }
+  if (inp) inp.value = dn ? dn.text : '';
+  if (disp) {
+    disp.innerHTML = dn
+      ? '<div class="workout-day-note-box"><b>Notatka dnia (' + esc(date) + '):</b> ' + esc(dn.text) + '</div>'
+      : '';
+  }
+}
+
+function toggleWorkoutDayNoteEditor() {
+  const ed = document.getElementById('workoutDayNoteEditor');
+  if (ed) ed.classList.toggle('open');
+}
+
+function saveWorkoutDayNote() {
+  const date = document.getElementById('workoutDate').value || todayStr();
+  const txt = document.getElementById('workoutDayNoteInput').value.trim();
+  const block = getActiveBlock();
+  const weekIdx = parseInt(document.getElementById('selWeek').value, 10) || 0;
+
+  const idx = db.dayNotes.findIndex(n => n.date === date);
+  if (!txt) {
+    if (idx >= 0) db.dayNotes.splice(idx, 1);
+  } else if (idx >= 0) {
+    db.dayNotes[idx].text = txt;
+    db.dayNotes[idx].blockName = block ? block.name : db.dayNotes[idx].blockName;
+    db.dayNotes[idx].week = weekIdx + 1;
+  } else {
+    db.dayNotes.push({
+      id: 'dn_' + Date.now(),
+      date: date,
+      blockId: block ? block.id : '',
+      blockName: block ? block.name : '',
+      week: weekIdx + 1,
+      text: txt
+    });
+  }
+  saveDB();
+  document.getElementById('workoutDayNoteEditor').classList.remove('open');
+  renderWorkoutDayNoteUI(date);
+  showToast(txt ? 'Zapisano notatkę całego dnia' : 'Usunięto notatkę dnia');
+}
+
+function deleteWorkoutDayNote(date) {
+  db.dayNotes = db.dayNotes.filter(n => n.date !== date);
+  saveDB();
+  renderStats();
+  showToast('Usunięto notatkę dnia');
 }
 
 function parsePlanTarget(text, unit) {
@@ -803,7 +910,9 @@ function saveDayNote(exId, idx) {
 }
 
 function renderWorkout() {
-  const date = document.getElementById('workoutDate').value;
+  const date = document.getElementById('workoutDate').value || todayStr();
+  renderWorkoutDayNoteUI(date);
+
   const block = getActiveBlock();
   const weekIdx = parseInt(document.getElementById('selWeek').value, 10) || 0;
   const currentWeekNum = weekIdx + 1;
@@ -847,7 +956,7 @@ function renderWorkout() {
     return '<div class="card">' +
       '<div class="ex-header">' +
         '<div><div class="ex-title">' + esc(ex.name) + '</div>' + (subNotes ? '<div class="muted">' + esc(subNotes) + '</div>' : '') + '</div>' +
-        '<div class="ex-right"><div class="ex-target">' + esc(targetText) + '</div><button type="button" class="btn-note-add ' + (dayNote ? 'has-note' : '') + '" title="Komentarz z dnia" onclick="toggleNoteEditor(' + idx + ')">Note</button></div>' +
+        '<div class="ex-right"><div class="ex-target">' + esc(targetText) + '</div><button type="button" class="btn-note-add ' + (dayNote ? 'has-note' : '') + '" title="Komentarz do ćwiczenia" onclick="toggleNoteEditor(' + idx + ')">Note</button></div>' +
       '</div>' +
       (dayNote ? '<div class="day-note-box"><b>Note:</b> ' + esc(dayNote.text) + '</div>' : '') +
       '<div class="note-editor" id="note_ed_' + idx + '"><div class="row"><input type="text" id="note_in_' + idx + '" value="' + esc(dayNote ? dayNote.text : '') + '" placeholder="Ogólny komentarz do ćwiczenia z dzisiaj"><button type="button" class="btn-green btn-sm" style="flex:0 0 auto;" onclick="saveDayNote(\'' + esc(item.exerciseId) + '\', ' + idx + ')">OK</button></div></div>' +
@@ -902,6 +1011,53 @@ function deleteLog(logId) {
 }
 
 // --- TAB 2: PLANS ---
+function getBlockTimestamp(b, fallbackIdx) {
+  if (b.createdAt) return Number(b.createdAt);
+  const m = String(b.id || '').match(/^blk_(\d{10,})/);
+  if (m) return Number(m[1]);
+  return fallbackIdx;
+}
+
+function sortBlocksList() {
+  const mode = document.getElementById('planSortMode').value;
+  if (mode === 'newest') {
+    db.blocks.sort((a, b) => getBlockTimestamp(b, 0) - getBlockTimestamp(a, 0));
+    saveDB();
+  } else if (mode === 'name_desc') {
+    db.blocks.sort((a, b) => String(b.name || '').localeCompare(String(a.name || ''), 'pl', { numeric: true }));
+    saveDB();
+  } else if (mode === 'name_asc') {
+    db.blocks.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pl', { numeric: true }));
+    saveDB();
+  }
+  renderPlans();
+}
+
+function moveBlock(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= db.blocks.length) return;
+  const tmp = db.blocks[idx];
+  db.blocks[idx] = db.blocks[target];
+  db.blocks[target] = tmp;
+  document.getElementById('planSortMode').value = 'custom';
+  saveDB();
+  renderPlans();
+}
+
+function renameBlock(id) {
+  const blk = db.blocks.find(b => b.id === id);
+  if (!blk) return;
+  const next = prompt('Nowa nazwa bloku (np. BLOK 5 (28.12.2026 - 24.01.2027)):', blk.name);
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed) return showToast('Nazwa nie może być pusta');
+  blk.name = trimmed;
+  saveDB();
+  renderPlans();
+  initWorkoutSelectors();
+  showToast('Zmieniono nazwę bloku');
+}
+
 function renderPlans() {
   const el = document.getElementById('blocksList');
   if (!db.blocks.length) { el.innerHTML = '<div class="muted">Brak bloków</div>'; return; }
@@ -920,10 +1076,13 @@ function renderPlans() {
     ).join('');
 
     return '<div style="border-bottom:1px solid var(--border); padding:12px 0;">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">' +
         '<div><div style="font-weight:700;">' + esc(b.name) + (b.active ? ' <span class="badge badge-green">AKTYWNY</span>' : '') + '</div>' +
-        '<div class="muted">' + (b.days || []).length + ' dni | ' + weeks.length + ' tygodni</div></div>' +
-        '<div class="row" style="flex:0 0 auto;">' +
+        '<div class="muted">' + plDays((b.days || []).length) + ' | ' + plWeeks(weeks.length) + '</div></div>' +
+        '<div class="plan-actions">' +
+          '<button class="btn-secondary btn-icon" title="Przesuń w górę" onclick="moveBlock(' + bIdx + ', -1)"' + (bIdx === 0 ? ' disabled style="opacity:0.35;"' : '') + '>&#9650;</button>' +
+          '<button class="btn-secondary btn-icon" title="Przesuń w dół" onclick="moveBlock(' + bIdx + ', 1)"' + (bIdx === db.blocks.length - 1 ? ' disabled style="opacity:0.35;"' : '') + '>&#9660;</button>' +
+          '<button class="btn-secondary btn-sm" onclick="renameBlock(\'' + b.id + '\')">Edytuj</button>' +
           '<button class="btn-secondary btn-sm" onclick="togglePlanPreview(' + bIdx + ')">Podgląd</button>' +
           (!b.active ? '<button class="btn-green btn-sm" onclick="setActiveBlock(\'' + b.id + '\')">Aktywuj</button>' : '') +
           '<button class="btn-danger btn-sm" title="Usuń blok" onclick="deleteBlock(\'' + b.id + '\')">' + TRASH_SVG + '</button>' +
@@ -959,7 +1118,7 @@ function copyAiPrompt() {
     'WAŻNE: NIE wymyślaj nowych ID. Używaj wyłącznie poniższych stałych exerciseId z mojego pliku exercises.json:\n' +
     dict + '\n\n' +
     'Wymagany format JSON:\n' +
-    '{\n  "name": "BLOK X (Krótki opis / daty)",\n  "weeks": ["Tydzień 1", "Tydzień 2", "Tydzień 3 (Peak)", "Tydzień 4 (Deload)"],\n  "days": [\n    {\n      "id": "d1",\n      "name": "Poniedziałek: Rwanie + Przysiad",\n      "items": [\n        {\n          "exerciseId": "snatch",\n          "note": "Opcjonalna wskazówka techniczna",\n          "weeks": ["4x2 @ 65 kg", "4x2 @ 67.5 kg", "4x2 @ 72.5 kg", "3x2 @ 50 kg"]\n        }\n      ]\n    }\n  ]\n}\n\n' +
+    '{\n  "name": "BLOK X (DD.MM.YYYY - DD.MM.YYYY)",\n  "weeks": ["Tydzień 1", "Tydzień 2", "Tydzień 3 (Peak)", "Tydzień 4 (Deload)"],\n  "days": [\n    {\n      "id": "d1",\n      "name": "Poniedziałek: Rwanie + Przysiad",\n      "items": [\n        {\n          "exerciseId": "snatch",\n          "note": "Opcjonalna wskazówka techniczna",\n          "weeks": ["4x2 @ 65 kg", "4x2 @ 67.5 kg", "4x2 @ 72.5 kg", "3x2 @ 50 kg"]\n        }\n      ]\n    }\n  ]\n}\n\n' +
     'MOJE WYTYCZNE NA NOWY BLOK:\n[WPISZ TUTAJ]';
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1004,8 +1163,9 @@ function importAiBlock() {
       return;
     }
 
+    const nowTs = Date.now();
     db.blocks.forEach(b => { b.active = false; });
-    db.blocks.unshift({ id: 'blk_' + Date.now(), name: obj.name, active: true, weeks: obj.weeks, days: obj.days });
+    db.blocks.unshift({ id: 'blk_' + nowTs, createdAt: nowTs, name: obj.name, active: true, weeks: obj.weeks, days: obj.days });
     saveDB();
     document.getElementById('aiJsonInput').value = '';
     showToast('Zaimportowano nowy blok!');
@@ -1124,9 +1284,11 @@ function renderStats() {
     ? '<table><tr>' + thHist('date', 'Data') + thHist('result', 'Wynik') + '<th>Status</th>' + thHist('e1rm', 'e1RM') + '<th>Notatka dnia</th></tr>' +
       shown.map(l => {
         const n = getDayNote(l.date, l.exerciseId);
+        const dn = getWorkoutDayNote(l.date);
+        const noteCombined = [n ? n.text : '', dn ? ('[Dzień: ' + dn.text + ']') : ''].filter(Boolean).join(' | ');
         const isFail = l.status === 'FAIL';
         const statusHtml = '<span class="status-tag ' + (isFail ? 'fail' : 'ok') + '">' + (isFail ? 'FAIL' : 'OK') + '</span>';
-        return '<tr><td>' + l.date + '</td><td><b>' + esc(formatSetLabel(l, unit)) + '</b></td><td>' + statusHtml + '</td><td>' + (unit === 'sec' || isFail ? '-' : calcE1RM(l.weight, l.reps)) + '</td><td class="muted">' + esc(n ? n.text : '') + '</td></tr>';
+        return '<tr><td>' + l.date + '</td><td><b>' + esc(formatSetLabel(l, unit)) + '</b></td><td>' + statusHtml + '</td><td>' + (unit === 'sec' || isFail ? '-' : calcE1RM(l.weight, l.reps)) + '</td><td class="muted">' + esc(noteCombined) + '</td></tr>';
       }).join('') + '</table>'
     : '<div class="muted">Brak zapisów dla wybranych filtrów.</div>';
 
@@ -1144,6 +1306,17 @@ function renderStats() {
   document.getElementById('categoryStats').innerHTML = catRows.length
     ? '<table><tr><th>Partia</th><th>Serie (7 dni)</th><th>Tonaż</th></tr>' + catRows.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + r[1].sets + '</td><td>' + Math.round(r[1].vol) + ' kg</td></tr>').join('') + '</table>'
     : '<div class="muted">Brak udanych serii w ostatnich 7 dniach.</div>';
+
+  const dnEl = document.getElementById('dayNotesHistory');
+  const sortedDayNotes = (db.dayNotes || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+  dnEl.innerHTML = sortedDayNotes.length
+    ? '<table><tr><th>Data</th><th>Notatka całego dnia</th><th></th></tr>' +
+      sortedDayNotes.map(n =>
+        '<tr><td style="white-space:nowrap;"><b>' + esc(n.date) + '</b>' + (n.blockName ? '<div class="muted" style="font-size:10px;">' + esc(n.blockName) + (n.week ? ' T' + n.week : '') + '</div>' : '') + '</td>' +
+        '<td>' + esc(n.text) + '</td>' +
+        '<td style="width:28px;"><button type="button" class="del-inline-btn" title="Usuń notatkę" onclick="deleteWorkoutDayNote(\'' + esc(n.date) + '\')">' + TRASH_SVG + '</button></td></tr>'
+      ).join('') + '</table>'
+    : '<div class="muted">Brak notatek dnia. Dodasz je w zakładce TRENING przyciskiem "Note dnia".</div>';
 }
 
 function selectChartPoint(idx) {
@@ -1341,7 +1514,8 @@ function restoreBackupJson(ev) {
       if (!confirm('Przywrócić backup (' + parsed.logs.length + ' serii)? Obecne dane zostaną nadpisane.')) return;
       db = parsed;
       if (!db.meta) db.meta = { lastBackup: todayStr() };
-      if (!db.notes) db.notes = [];
+      if (!Array.isArray(db.notes)) db.notes = [];
+      if (!Array.isArray(db.dayNotes)) db.dayNotes = [];
       saveDB();
       showToast('Przywrócono backup!');
       initWorkoutSelectors();
@@ -1353,11 +1527,15 @@ function restoreBackupJson(ev) {
 }
 
 function exportCsv() {
-  const header = 'date,block,week,day,exercise_id,exercise_name,category,unit,weight,reps_or_sec,status,e1rm,day_note\n';
+  const header = 'date,block,week,day,exercise_id,exercise_name,category,unit,weight,reps_or_sec,status,e1rm,exercise_note,workout_day_note\n';
+  const loggedDates = new Set();
   const rows = db.logs.map(l => {
+    loggedDates.add(l.date);
     const ex = getExercise(l.exerciseId);
     const n = getDayNote(l.date, l.exerciseId);
+    const dn = getWorkoutDayNote(l.date);
     const noteStr = n ? n.text.replace(/"/g, '""') : '';
+    const dayNoteStr = dn ? dn.text.replace(/"/g, '""') : '';
     const status = l.status || 'OK';
     return [
       l.date,
@@ -1372,10 +1550,34 @@ function exportCsv() {
       l.reps,
       status,
       (ex.unit === 'sec' || status === 'FAIL' ? '' : calcE1RM(l.weight, l.reps)),
-      '"' + noteStr + '"'
+      '"' + noteStr + '"',
+      '"' + dayNoteStr + '"'
     ].join(',');
-  }).join('\n');
-  triggerDirectDownload('ironlog_export_' + todayStr() + '.csv', '\uFEFF' + header + rows, 'text/csv;charset=utf-8');
+  });
+
+  // Also include standalone day notes (e.g. sick/rest days with 0 logged sets)
+  (db.dayNotes || []).forEach(dn => {
+    if (!loggedDates.has(dn.date)) {
+      rows.push([
+        dn.date,
+        '"' + (dn.blockName || '').replace(/"/g, '""') + '"',
+        dn.week || '',
+        '""',
+        'DAY_NOTE',
+        '"Notatka dnia (bez serii)"',
+        'Inne',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '""',
+        '"' + (dn.text || '').replace(/"/g, '""') + '"'
+      ].join(','));
+    }
+  });
+
+  triggerDirectDownload('ironlog_export_' + todayStr() + '.csv', '\uFEFF' + header + rows.join('\n'), 'text/csv;charset=utf-8');
   showToast('Pobrano plik CSV (UTF-8 dla Excela)');
 }
 

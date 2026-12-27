@@ -56,6 +56,6 @@
   { "id": "dead_hang", "name": "Zwis swobodny na drążku (dekompresja)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Czas zwisu w sekundach" },
   { "id": "plank", "name": "Deska (Plank)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Izometria core, czas w sekundach" },
   { "id": "plate_flyes", "name": "Rozpiętki z talerzami na ławce", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Izolacja klatki, wpisuj ciężar jednego talerza" },
-  { "id": "band_lat_pulldown", "name": "Ściąganie gumy w opadzie (najszerszy)", "category": "Akcesoria", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Praca gumą oporową, opór/kolor zapisuj w notatce dnia" }
+  { "id": "band_lat_pulldown", "name": "Ściąganie gumy w opadzie (najszerszy)", "category": "Akcesoria", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Praca gumą oporową, opór/kolor zapisuj w notatce dnia" },
   { "id": "handstand", "name": "Stanie na rękach (Handstand)", "category": "Core", "type": "strength", "unit": "sec", "benchmark": false, "notes": "Czas utrzymania pozycji w sekundach" }
 ]

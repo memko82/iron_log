@@ -420,7 +420,9 @@ const DEFAULT_BLOCK_5 = {
 let externalExercises = [];
 let db = loadDB();
 let extraTodayExercises = [];
-
+let exSortCol = 'category';
+let exSortAsc = true;
+  
 function loadDB() {
   try {
     const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
@@ -1010,11 +1012,28 @@ function addLocalExercise() {
   renderExercisesList();
 }
 
+function sortExercises(col) {
+  if (exSortCol === col) exSortAsc = !exSortAsc;
+  else { exSortCol = col; exSortAsc = true; }
+  renderExercisesList();
+}
+
 function renderExercisesList() {
   const el = document.getElementById('exerciseList');
+  const sorted = [...getAllExercises()].sort((a, b) => {
+    const va = String(a[exSortCol] || '').toLowerCase();
+    const vb = String(b[exSortCol] || '').toLowerCase();
+    return exSortAsc ? va.localeCompare(vb, 'pl') : vb.localeCompare(va, 'pl');
+  });
+  const arrow = (c) => exSortCol === c ? (exSortAsc ? ' ^' : ' v') : '';
   el.innerHTML = `<table>
-    <tr><th>ID</th><th>Nazwa</th><th>Partia</th><th>Jedn.</th></tr>
-    ${getAllExercises().map(e => `<tr><td><code>${esc(e.id)}</code></td><td>${esc(e.name)}</td><td>${esc(e.category)}</td><td>${esc(e.unit || 'kg')}</td></tr>`).join('')}
+    <tr>
+      <th style="cursor:pointer;" onclick="sortExercises('id')">ID${arrow('id')}</th>
+      <th style="cursor:pointer;" onclick="sortExercises('name')">Nazwa${arrow('name')}</th>
+      <th style="cursor:pointer;" onclick="sortExercises('category')">Partia${arrow('category')}</th>
+      <th style="cursor:pointer;" onclick="sortExercises('unit')">Jedn.${arrow('unit')}</th>
+    </tr>
+    ${sorted.map(e => `<tr><td><code>${esc(e.id)}</code></td><td>${esc(e.name)}</td><td>${esc(e.category)}</td><td>${esc(e.unit || 'kg')}</td></tr>`).join('')}
   </table>`;
 }
 

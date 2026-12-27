@@ -39,7 +39,10 @@
   { "id": "kb_bottoms_up", "name": "Wyciskanie kettla dnem do góry", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Stabilizacja stawu barkowego i chwytu" },
   { "id": "arms_superset", "name": "Superseria: Biceps + Triceps", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj główny ciężar, szczegóły w notatce dnia (+)" },
   { "id": "shrugs_pallof", "name": "Superseria: Szrugsy sztangą + Pallof Press", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Szrugsy 2s pauza u góry + antyrotacja na wyciągu" },
-
+  { "id": "triceps_bar", "name": "Prostowanie ramion na wyciągu górnym - drążek prosty", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wyciąg górny, nachwyt" },
+  
+  { "id": "triceps_rope", "name": "Prostowanie ramion na wyciągu górnym - sznur", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wyciąg górny, rozejście dłoni na dole" },
+  { "id": "triceps_single", "name": "Prostowanie ramion na wyciągu górnym - jednorącz (L/P)", "category": "Akcesoria", "type": "strength", "unit": "kg", "benchmark": false, "notes": "Wpisuj ciężar i powtórzenia na jedną rękę"},
   { "id": "leg_raises", "name": "Wznosy kolan/nóg na poręczach", "category": "Core", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Powolne opuszczanie bez bujania" },
   { "id": "abwheel", "name": "Kółko na brzuch (AbWheel)", "category": "Core", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Pauza 1s w pełnym wyciągnięciu" },
   { "id": "dead_bug", "name": "Naprzemienne prostowanie nóg leżąc (Dead-Bug)", "category": "Core", "type": "strength", "unit": "reps", "benchmark": false, "notes": "Lędźwia przyklejone do podłogi" },
